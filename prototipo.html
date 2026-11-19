@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accompagnamento dopo artrodesi lombare · prototipo con dati fittizi</title>
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root{
+  --bg:#F5F4F0;--surface:#FFFFFF;--surface-2:#F0EEE9;--fg:#1C1B19;--muted:#5E5C57;--line:#E2DFD8;--line-strong:#CFCBC2;
+  --primary:#1F5A8C;--on-primary:#FFFFFF;--primary-soft:#E6EEF6;--accent:#A35A12;
+  --ok:#1D7044;--ok-soft:#E5F2EA;--warn:#94600B;--warn-soft:#FBF0DC;--bad:#B42318;--bad-soft:#FBE9E7;
+  --focus:#2F7BD8;--banner-bg:#FFF4D6;--banner-fg:#5A4300;--banner-line:#F0D58A;
+  --shadow-1:0 1px 2px rgba(20,20,18,.06),0 1px 1px rgba(20,20,18,.04);
+  --shadow-2:0 8px 28px rgba(20,20,18,.10);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --fs-cap:12.5px;--fs-sm:13.5px;--fs-body:15px;--fs-h3:15px;--fs-h2:18px;--fs-h1:24px;--fs-kpi:30px;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  --dur:420ms;--ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#141413;--surface:#1F1F1D;--surface-2:#272725;--fg:#ECEAE5;--muted:#A9A69F;--line:#33322F;--line-strong:#46443F;
+  --primary:#7FB2E8;--on-primary:#0E1A26;--primary-soft:#1C2A38;--accent:#E9A464;
+  --ok:#5CC48A;--ok-soft:#173226;--warn:#E3B04F;--warn-soft:#352914;--bad:#F2857B;--bad-soft:#3A1E1B;
+  --focus:#8DBEF2;--banner-bg:#332B18;--banner-fg:#F3DCA0;--banner-line:#5F5130;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);--shadow-2:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#141413;--surface:#1F1F1D;--surface-2:#272725;--fg:#ECEAE5;--muted:#A9A69F;--line:#33322F;--line-strong:#46443F;
+  --primary:#7FB2E8;--on-primary:#0E1A26;--primary-soft:#1C2A38;--accent:#E9A464;
+  --ok:#5CC48A;--ok-soft:#173226;--warn:#E3B04F;--warn-soft:#352914;--bad:#F2857B;--bad-soft:#3A1E1B;
+  --focus:#8DBEF2;--banner-bg:#332B18;--banner-fg:#F3DCA0;--banner-line:#5F5130;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);--shadow-2:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}
+
+/* ===== BASE ===== */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs-body)/1.5 var(--font);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:var(--sp-4)}
+.num{font-variant-numeric:tabular-nums}
+.banner{background:var(--banner-bg);color:var(--banner-fg);border:1px solid var(--banner-line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);margin-bottom:var(--sp-4)}
+.head{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:flex-start;justify-content:space-between;margin-bottom:var(--sp-4)}
+h1{font-size:var(--fs-h1);line-height:1.2;margin:0 0 var(--sp-1);font-weight:680;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:var(--fs-sm);margin:0}
+h2{font-size:var(--fs-h2);margin:0 0 var(--sp-1);font-weight:650;letter-spacing:-.005em}
+h3{font-size:var(--fs-h3);margin:0 0 2px;font-weight:620}
+.note{color:var(--muted);font-size:var(--fs-sm);margin:0 0 var(--sp-3)}
+.good{color:var(--ok)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
+
+/* ===== COMPONENTI ===== */
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;box-shadow:var(--shadow-1)}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:var(--r-pill);font-size:14px;color:var(--fg)}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.seg.sm button{padding:5px 10px;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);box-shadow:var(--shadow-1)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-sm);padding:7px 12px;font-size:var(--fs-sm);font-weight:520;transition:background .15s}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--primary);padding-left:4px;padding-right:4px}
+.pill{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:var(--r-pill);margin-left:6px;vertical-align:1px;white-space:nowrap}
+.pill.alta{background:var(--bad-soft);color:var(--bad)}.pill.media{background:var(--warn-soft);color:var(--warn)}
+.pill.info{background:var(--primary-soft);color:var(--primary)}.pill.okp{background:var(--ok-soft);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.k-lab{font-size:var(--fs-cap);color:var(--muted);font-weight:520}
+.k-val{font-size:var(--fs-kpi);font-weight:650;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:2px;letter-spacing:-.01em}
+.k-sub{font-size:var(--fs-cap);margin-top:2px;color:var(--muted)}
+.k-sub.good{color:var(--ok)}.k-sub.badc{color:var(--bad)}.k-sub.warnc{color:var(--warn)}
+
+/* ===== LAYOUT OPERATORI ===== */
+.mode{display:none}.mode.on{display:block}
+.op{display:block}
+.side-nav{display:flex;gap:6px;overflow-x:auto;padding:6px 0;margin-bottom:var(--sp-3);position:sticky;top:0;background:var(--bg);z-index:6}
+.nav-i{flex:0 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-pill);padding:7px 13px;font-size:14px;color:var(--fg)}
+.nav-i svg{width:17px;height:17px;flex:0 0 auto}
+.nav-i[aria-current=page]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.nav-i .badge{background:var(--bad);color:var(--bg);border-radius:var(--r-pill);font-size:11px;font-weight:700;padding:0 6px;line-height:18px}
+.collapse{display:none}
+.l-short{display:none}
+@media (max-width:899px){
+  .side-nav{flex-wrap:wrap;overflow:visible;gap:6px}
+  .nav-i{padding:7px 11px;gap:6px}
+  .l-long{display:none}.l-short{display:inline}
+}
+@media (max-width:480px){.side-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.nav-i svg{display:none}.nav-i{justify-content:center;padding:8px 1px;font-size:12px;gap:3px;min-width:0}.nav-i .badge{font-size:10.5px;padding:0 5px;line-height:16px}}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;margin-bottom:var(--sp-3)}
+.filt{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.filt select{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:6px 10px;color:var(--fg)}
+@media (min-width:900px){
+  .op{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--sp-5);align-items:start;transition:grid-template-columns var(--dur) var(--ease)}
+  .op.collapsed{grid-template-columns:64px minmax(0,1fr)}
+  .side-nav{flex-direction:column;position:sticky;top:var(--sp-4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-2);box-shadow:var(--shadow-1);overflow:hidden;margin:0}
+  .nav-i{border:0;border-radius:var(--r-sm);padding:9px 10px;background:transparent;white-space:nowrap}
+  .nav-i:hover{background:var(--surface-2)}
+  .nav-i[aria-current=page]{background:var(--primary-soft);color:var(--primary)}
+  .nav-i .lab{transition:opacity .2s}
+  .nav-i .badge{margin-left:auto}
+  .collapse{display:flex;margin-top:var(--sp-2);border-top:1px solid var(--line);padding-top:var(--sp-2)}
+  .op.collapsed .nav-i .lab{opacity:0;width:0;overflow:hidden}
+  .op.collapsed .nav-i .badge{position:absolute;margin-left:12px;margin-top:-14px;font-size:10px;padding:0 5px}
+  .op.collapsed .nav-i{justify-content:center;position:relative}
+}
+section.v{display:none}section.v.on{display:block}
+@media (prefers-reduced-motion:no-preference){section.v.on{animation:fade .28s var(--ease)}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+
+/* ===== ALLARMI ===== */
+.alist{display:flex;flex-direction:column;gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.al{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--r-md);padding:var(--sp-3);display:grid;grid-template-columns:1fr auto;gap:2px var(--sp-3);box-shadow:var(--shadow-1)}
+.al.alta{border-left-color:var(--bad)}
+.al.nuovo{outline:2px solid var(--primary);outline-offset:-1px}
+.al .t{font-weight:620}.al .m{font-size:var(--fs-sm);color:var(--muted)}
+.al .h{grid-row:1/3;grid-column:2;text-align:right;font-variant-numeric:tabular-nums;font-size:var(--fs-cap);color:var(--muted);align-self:center}
+.al .h b{display:block;font-size:19px;color:var(--fg)}.al .h b.over{color:var(--bad)}
+.al .acts{grid-column:1/3;display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--sp-2)}
+.stato{font-size:12px;color:var(--primary);font-weight:650}
+.al.foto{border-left-color:var(--primary)}
+.thumb{grid-row:1/3;grid-column:2;width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,#e9d9cf,#d8bfb0);color:#5b3b2c;font-size:10.5px;line-height:1.2;display:flex;align-items:center;justify-content:center;text-align:center;align-self:center}
+
+/* ===== TABELLE / GRAFICI ===== */
+.tablewrap{padding:0;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+td{overflow-wrap:anywhere}
+td.nowrap{white-space:nowrap;overflow-wrap:normal}
+.cell-sub{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+@media (max-width:480px){th,td{padding:9px 6px}table{font-size:13.5px}th{font-size:11.5px}}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:560;background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--primary-soft)}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-4);position:relative;box-shadow:var(--shadow-1)}
+.chart .host{min-height:200px}
+.legend{display:flex;gap:14px;font-size:var(--fs-cap);color:var(--muted);margin:4px 0 6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-size:11px;fill:var(--muted);font-family:var(--font)}
+svg .endlab{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;font-weight:650}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:var(--r-sm);padding:6px 10px;font-size:var(--fs-cap);display:none;white-space:nowrap;z-index:3}
+.funnel .row{display:grid;grid-template-columns:118px 1fr 34px;gap:8px;align-items:center;font-size:var(--fs-sm);margin:6px 0}
+.bar{height:14px;border-radius:4px;background:var(--primary)}.bar.out{background:var(--line-strong)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:var(--sp-2) 0 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+
+/* ===== STATI ===== */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--sp-2);padding:var(--sp-6) var(--sp-4);background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--r-md)}
+.empty svg{width:56px;height:56px}
+.empty b{font-size:16px}.empty p{margin:0;color:var(--muted);font-size:var(--fs-sm);max-width:340px}
+.err{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);min-height:200px;text-align:center;color:var(--muted);font-size:var(--fs-sm)}
+.err b{color:var(--bad);font-size:15px}
+.skel{position:relative;overflow:hidden;background:var(--surface-2);border-radius:var(--r-sm)}
+.skel.card{border-color:var(--line);background:var(--surface)}
+.skel-line{height:12px;border-radius:6px;background:var(--surface-2);margin:8px 0}
+.skel-big{height:30px;width:55%;border-radius:8px;background:var(--surface-2);margin:8px 0}
+.skel-block{height:200px;border-radius:var(--r-sm);background:var(--surface-2)}
+@media (prefers-reduced-motion:no-preference){
+  .shimmer{position:relative;overflow:hidden}
+  .shimmer::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:sh 1.2s infinite}
+  :root[data-theme=dark] .shimmer::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)}
+  @keyframes sh{to{transform:translateX(100%)}}
+}
+
+/* ===== APP PAZIENTE ===== */
+.demo{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:var(--sp-5);align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:30px;padding:18px 16px 20px;box-shadow:var(--shadow-2);min-height:560px}
+.phone .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:var(--sp-3)}
+.scr{display:none}.scr.on{display:block}
+@media (prefers-reduced-motion:no-preference){.scr.on{animation:fade .25s var(--ease)}}
+.scr h3{font-size:20px;margin:0 0 6px;line-height:1.25;font-weight:650}
+.scr p{margin:0 0 var(--sp-3)}
+.task{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3);margin-bottom:var(--sp-2);background:var(--bg)}
+.task b{display:block}.task span{font-size:var(--fs-sm);color:var(--muted)}
+.big{display:block;width:100%;border:0;border-radius:var(--r-md);padding:14px;background:var(--primary);color:var(--on-primary);font-size:16px;font-weight:650;margin-top:var(--sp-3);text-align:center;text-decoration:none}
+.big.sec{background:var(--bg);color:var(--fg);border:1px solid var(--line-strong)}
+.big.red{background:var(--bad);color:var(--bg)}
+.big[disabled]{opacity:.45;cursor:not-allowed}
+.emerg{border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad);border-radius:var(--r-md);padding:10px 12px;font-size:var(--fs-sm);margin-top:var(--sp-4)}
+.slider{margin:var(--sp-4) 0 6px}
+.slider label{display:flex;justify-content:space-between;font-weight:620}
+.slider output{font-size:24px;color:var(--primary);font-variant-numeric:tabular-nums;font-weight:650}
+.slider input{width:100%;margin-top:6px;accent-color:var(--primary)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.q{border-bottom:1px solid var(--line);padding:10px 0}
+.q p{margin:0 0 8px}
+.yn{display:flex;gap:8px}
+.yn button{flex:1;border:1px solid var(--line-strong);background:var(--bg);border-radius:10px;padding:10px}
+.yn button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.steps{display:flex;gap:4px;margin-bottom:var(--sp-3)}.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--primary)}
+.photo{height:150px;border-radius:var(--r-md);border:1px dashed var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-sm);margin:6px 0 10px;background:var(--bg)}
+.photo.ok{border-style:solid;background:linear-gradient(135deg,#e9d9cf,#d8bfb0);color:#5b3b2c}
+.side .card{margin-bottom:var(--sp-3)}
+.side ol{margin:6px 0 0;padding-left:20px;font-size:14px}.side li{margin:4px 0}
+
+/* ===== FORM ===== */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-4)}
+@media (max-width:760px){.form{grid-template-columns:minmax(0,1fr)}}
+.form .card h3{margin-bottom:var(--sp-2)}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--sp-3);font-size:var(--fs-sm)}
+.fld>span{color:var(--muted);font-weight:560}
+.fld input,.fld select{width:100%;min-width:0;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-2);align-items:end}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk input{width:18px;height:18px;margin-top:2px;flex:0 0 auto;accent-color:var(--primary)}
+.status{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);box-shadow:var(--shadow-2);margin-bottom:var(--sp-4)}
+.status ul{margin:6px 0 0;padding-left:18px;font-size:var(--fs-sm);color:var(--muted)}
+.status .row-flex{margin-top:var(--sp-3)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.sechead{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-3);flex-wrap:wrap}
+/* settimana */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:var(--sp-2) 0 var(--sp-3)}
+.week div{text-align:center;font-size:11.5px;color:var(--muted)}
+.week i{display:flex;align-items:center;justify-content:center;height:30px;border-radius:50%;width:30px;margin:0 auto 3px;font-style:normal;font-weight:700;font-size:13px;border:1.5px solid var(--line-strong);color:var(--muted)}
+.week .done i{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.week .miss i{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.week .today i{border:2px solid var(--primary);color:var(--primary)}
+.notif{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:var(--r-md);padding:9px 11px;font-size:13px;margin-bottom:var(--sp-3)}
+.notif b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.switch input{width:20px;height:20px;accent-color:var(--primary);flex:0 0 auto}
+.linkbtn{background:none;border:0;color:var(--primary);font-weight:600;padding:6px 0;font-size:14px}
+
+/* ===== TELEVISITA ===== */
+.video{height:210px;border-radius:14px;background:#15181c;color:#cfd6dd;display:flex;align-items:center;justify-content:center;position:relative;font-size:13px;margin-bottom:8px}
+.video .self{position:absolute;right:8px;bottom:8px;width:60px;height:80px;border-radius:8px;background:#2b323a;display:flex;align-items:center;justify-content:center;font-size:11px}
+.video .timer{position:absolute;left:10px;top:8px;font-variant-numeric:tabular-nums;font-size:12px}
+.callbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.callbar button{border-radius:12px;padding:12px 4px;border:1px solid var(--line-strong);background:var(--bg);font-size:13.5px}
+.callbar button[aria-pressed=false]{background:var(--surface-2);color:var(--muted);text-decoration:line-through}
+.callbar .end{background:var(--bad);color:var(--bg);border-color:var(--bad);font-weight:650}
+.tvcall{border:2px solid var(--primary);margin-bottom:var(--sp-4)}
+.tvcall .kv{margin-bottom:var(--sp-3)}
+.subh{font-size:var(--fs-h3);font-weight:620;margin:var(--sp-4) 0 var(--sp-2)}
+
+/* ===== PRERICOVERO ===== */
+.stp{grid-column:1/3;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.al.pre{grid-template-columns:minmax(0,1fr)}.al.pre .m,.al.pre .acts,.al.pre .stp{grid-column:1}
+.al.ready{border-left-color:var(--ok)}
+.al.wait{border-left-color:var(--line-strong)}
+.prow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.prow:last-child{border-bottom:0}
+.prow>span:first-child{min-width:0}
+.prow .pill{flex:0 0 auto}
+.flag{border:1px solid var(--warn);background:var(--warn-soft);border-radius:var(--r-sm);padding:8px 10px;font-size:var(--fs-sm);margin:8px 0}
+.precall{border:2px solid var(--primary);border-radius:var(--r-md);padding:var(--sp-3);margin-top:var(--sp-3)}
+.fase{margin-bottom:var(--sp-3)}
+
+/* ===== CRONOLOGIA, NOTE, STAMPA ===== */
+.tl{list-style:none;margin:8px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tl li:last-child{border-bottom:0}
+.tl time{color:var(--muted);font-variant-numeric:tabular-nums}
+.note-in{flex:1 1 100%;min-width:0;width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;font-size:14px}
+.print-head{display:none}
+@media print{
+  .banner,.seg,.side-nav,.toolbar,.defs,.ds,.toast,.noprint,#m-paz,#takeaway,.head .row-flex{display:none!important}
+  #m-op,.op{display:block!important}
+  section.v{display:none!important}
+  #v-servizio,#v-esiti{display:block!important;animation:none!important}
+  #v-esiti{margin-top:18px}
+  body{background:#fff}.wrap{max-width:none;padding:0}
+  .card,.chart{box-shadow:none;break-inside:avoid}
+  .print-head{display:block;font-size:13px;color:#444;margin:0 0 12px}
+}
+
+/* ===== DESIGN SYSTEM ===== */
+details.ds,details.defs{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin:var(--sp-4) 0 var(--sp-2);font-size:14px;box-shadow:var(--shadow-1)}
+summary{cursor:pointer;font-weight:650}
+details li{margin:4px 0}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.sw div{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;font-size:12px}
+.sw i{display:block;height:38px}
+.sw span{display:block;padding:4px 8px;color:var(--muted)}
+.ds h4{margin:var(--sp-4) 0 var(--sp-2);font-size:14px}
+.row-flex{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:var(--r-pill);font-size:14px;display:none;z-index:20;max-width:92vw;box-shadow:var(--shadow-2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* ===== AGGIUNTE ARTRODESI ===== */
+details.gd{border:1px solid var(--line);border-radius:var(--r-md);padding:8px 12px;margin-bottom:var(--sp-2);background:var(--bg)}
+details.gd summary{font-weight:620;cursor:pointer;font-size:14.5px}
+details.gd p{font-size:14px;margin:8px 0 2px}
+.rf{border-radius:var(--r-md);padding:10px 12px;margin-bottom:var(--sp-3);font-size:14px}
+.rf ul{margin:6px 0 0;padding-left:20px}.rf li{margin:3px 0}
+.rf .note{display:block;margin:4px 0 0}
+.rf.red{border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad)}
+.rf.amb{border:1px solid var(--warn);background:var(--warn-soft);color:var(--fg)}
+.rf.amb b{color:var(--warn)}
+ol.steps-l{padding-left:20px;font-size:14.5px}ol.steps-l li{margin:5px 0}
+label.ckl{display:flex;gap:12px;align-items:flex-start;margin-bottom:var(--sp-2);cursor:pointer}
+label.ckl input{width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:var(--primary)}
+label.ckl b{display:block}label.ckl span{display:block;font-size:14px}label.ckl .ask{color:var(--muted);font-size:13px;margin-top:3px}
+.al .m .pill{margin:4px 6px 0 0}
+.al .acts .note-in{flex:1 1 100%}
+.al .acts .chk{flex:1 1 100%;border:0;padding:2px 0}
+main h3{margin-top:var(--sp-3);margin-bottom:var(--sp-2)}
+.empty{padding:var(--sp-3);color:var(--muted);font-size:14px;border:1px dashed var(--line-strong);border-radius:var(--r-md);text-align:center}
+
+.al>*:nth-child(n+4){grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="banner"><a href="./" style="color:inherit;font-weight:600">← Artrodesi lombare</a> · <b>Prototipo con dati fittizi.</b> App di accompagnamento dopo artrodesi lombare, prima fase senza intelligenza artificiale, come proposta nella tesina (§ 4.5.2). Nessun dato reale di pazienti, non riferito a una struttura sanitaria specifica. Numero di telefono, orari ed elenco delle red flag sono esempi da sostituire con quelli dell'unità operativa. Le azioni che fai restano salvate solo su questo dispositivo.</div>
+
+<div class="head">
+<div>
+<h1>Accompagnamento a distanza dopo artrodesi lombare</h1>
+<p class="sub">App per il paziente e dashboard per l'ambulatorio · dalla dimissione al giorno 90 · aggiornato al <span id="oggi"></span></p>
+</div>
+<div class="row-flex"><div class="seg sm" role="group" aria-label="Tema">
+<button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Chiaro</button><button data-theme-set="dark" aria-pressed="false">Scuro</button>
+</div><button class="btn" id="b-azzera">Azzera demo</button></div>
+</div>
+
+<div class="seg" role="group" aria-label="Vista" style="margin-bottom:var(--sp-4)">
+<button aria-pressed="true" data-mode="m-paz">App paziente</button>
+<button aria-pressed="false" data-mode="m-op">Dashboard ambulatorio</button>
+</div>
+
+<!-- ================= APP PAZIENTE ================= -->
+<div id="m-paz" class="mode on">
+<div class="row-flex fase"><span class="note" style="margin:0">Situazione della ferita</span><div class="seg sm" role="group" aria-label="Situazione della ferita"><button data-ferita="coperta" aria-pressed="true">Coperta, punti in sede</button><button data-ferita="scoperta" aria-pressed="false">Punti rimossi</button></div></div>
+<div class="demo">
+<div class="phone" aria-label="Simulazione dell'app paziente">
+<div class="top"><span>La mia schiena</span><span id="ph-day"></span></div>
+
+<div class="scr on" id="s-home">
+<div class="notif" aria-label="Esempio di notifica"><span aria-hidden="true">🔔</span><div><b>Promemoria · 9:00</b>Compila il diario di oggi: bastano due minuti.</div></div>
+<h3 id="h-saluto">Buonasera Anna</h3>
+<p class="note" id="h-int"></p>
+<div class="task"><div><b>Diario di oggi</b><span id="t-diario-sub">Dolore, febbre, medicazione · 2 minuti</span></div><span id="t-diario" class="pill info">Da fare</span></div>
+<button class="big" data-go="s-dolore" id="b-diario">Compila il diario</button>
+<div class="task" style="margin-top:var(--sp-3)"><div><b>Prossimo controllo in ambulatorio</b><span id="h-ctrl"></span></div><span class="pill okp">Promemoria attivo</span></div>
+<div class="two" style="align-items:stretch">
+<button class="big sec" data-go="s-guida" style="margin-top:0">Guida per casa</button>
+<button class="big sec" data-go="s-rf" style="margin-top:0">Quando chiamare</button>
+</div>
+<div class="two" style="align-items:stretch">
+<button class="big sec" data-go="s-ctrl" style="margin-top:0">I miei controlli</button>
+<button class="big sec" data-go="s-richiamo" style="margin-top:0">Chiedi di essere richiamato</button>
+</div>
+<div class="emerg"><b>Debolezza nuova a una gamba, difficoltà a urinare o a trattenere urine e feci, dolore al petto o fiato corto: chiama subito il 112.</b> Per gli altri segnali d'allarme chiama l'ambulatorio: <b>800 000 000</b> (numero fittizio).</div>
+</div>
+
+<div class="scr" id="s-dolore">
+<div class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+<h3>Quanto dolore senti adesso?</h3>
+<p class="note">0 = nessun dolore, 10 = il peggiore immaginabile.</p>
+<div class="slider"><label for="nrs-s">Schiena <output id="o-s">4</output></label><input type="range" id="nrs-s" min="0" max="10" value="4"><div class="ends"><span>0</span><span>10</span></div></div>
+<div class="slider"><label for="nrs-g">Gambe <output id="o-g">2</output></label><input type="range" id="nrs-g" min="0" max="10" value="2"><div class="ends"><span>0</span><span>10</span></div></div>
+<button class="big" data-go="s-domande">Avanti</button>
+<button class="big sec" data-go="home">Annulla</button>
+</div>
+
+<div class="scr" id="s-domande">
+<div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
+<h3>Da ieri hai notato…</h3>
+<div id="q-box"></div>
+<button class="big" id="b-domande-ok">Avanti</button>
+<button class="big sec" data-go="s-dolore">Indietro</button>
+</div>
+
+<div class="scr" id="s-nota">
+<div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<h3>Vuoi aggiungere qualcosa?</h3>
+<p class="note">Facoltativo. L'infermiere legge i diari nella revisione di metà giornata (esempio: entro le 12). Non è un canale per le urgenze.</p>
+<label class="fld"><span>Nota per l'infermiere</span><input id="d-nota" type="text" placeholder="Per esempio: ho dormito poco per il dolore"></label>
+<label class="chk"><input type="checkbox" id="d-aiuto">Mi ha aiutato un familiare a compilare</label>
+<button class="big" id="b-invia">Invia il diario</button>
+<button class="big sec" data-go="s-domande">Indietro</button>
+</div>
+
+<div class="scr" id="s-fatto">
+<h3>Diario inviato</h3>
+<p class="note" id="fatto-txt">Grazie. L'infermiere lo legge nella revisione di oggi (esempio: entro le 12).</p>
+<button class="big" data-go="home">Torna alla home</button>
+<button class="linkbtn" data-showop>Guarda come arriva nella dashboard →</button>
+</div>
+
+<div class="scr" id="s-allarme">
+<h3 id="al-tit">Chiama subito il 112</h3>
+<p id="al-txt"></p>
+<div class="emerg" id="al-box"></div>
+<p class="note">Il diario è stato inviato comunque. Questo messaggio viene dall'elenco fisso dei segnali d'allarme del foglio di dimissione: l'app non valuta i tuoi sintomi.</p>
+<button class="big" data-go="home">Ho capito</button>
+<button class="linkbtn" data-showop>Guarda come arriva nella dashboard →</button>
+</div>
+
+<div class="scr" id="s-guida">
+<h3>Guida per casa</h3>
+<p class="note">Indicazioni generali. Valgono sempre quelle del tuo chirurgo e del foglio di dimissione.</p>
+<details class="gd" open><summary>Cosa aspettarti nelle prime settimane</summary><p>Un po' di dolore alla schiena è normale e di solito diminuisce giorno dopo giorno. Conta l'andamento: se il dolore aumenta invece di calare, segnalalo nel diario o chiama l'ambulatorio.</p></details>
+<details class="gd"><summary>La medicazione</summary><p>Non toglierla e non bagnarla: la cambia l'infermiere ai controlli, fino alla rimozione dei punti. Se si bagna, si sporca o si stacca, chiama l'ambulatorio. Non devi valutare tu la ferita: la guarda l'infermiere in ambulatorio.</p></details>
+<details class="gd"><summary>Muoversi a casa</summary><p>Cammina ogni giorno, aumentando un po' alla volta. Segui gli esercizi e i limiti che ti hanno dato il chirurgo e il fisioterapista, anche per sedersi, sollevare pesi e guidare.</p></details>
+<details class="gd"><summary>Il dolore e i farmaci</summary><p>Prendi i farmaci come scritto nella lettera di dimissione. Se il dolore non è controllato, scrivilo nel diario: l'infermiere ti richiama.</p></details>
+<details class="gd"><summary>Dopo la rimozione dei punti</summary><p>Se la ferita è guarita, si lascia scoperta. Da quel momento il diario chiede a un familiare di guardarla: arrossamento o liquido che esce vanno segnalati.</p></details>
+<button class="big sec" data-go="home">Torna alla home</button>
+</div>
+
+<div class="scr" id="s-rf">
+<h3>Quando chiamare</h3>
+<p class="note">Elenco uguale a quello del foglio di dimissione. Qui è un esempio, da sostituire con quello dell'unità operativa.</p>
+<div class="rf red"><b>Chiama subito il 112</b><ul id="rf-112"></ul></div>
+<div class="rf amb"><b>Chiama subito l'ambulatorio · 800 000 000</b><span class="note">Esempio: dal lunedì al venerdì 8-18. Fuori orario: guardia medica o pronto soccorso.</span><ul id="rf-amb"></ul></div>
+<button class="big sec" data-go="home">Torna alla home</button>
+</div>
+
+<div class="scr" id="s-ctrl">
+<h3>I miei controlli</h3>
+<p class="note">Date fissate dall'ambulatorio. Ricevi un promemoria il giorno prima.</p>
+<div id="ctrl-list"></div>
+<button class="big sec" data-go="home">Torna alla home</button>
+</div>
+
+<div class="scr" id="s-richiamo">
+<h3>Chiedi di essere richiamato</h3>
+<p class="note">Per domande non urgenti. L'infermiere ti richiama in orario d'ambulatorio. Per i segnali d'allarme non aspettare: chiama.</p>
+<label class="fld"><span>Di cosa vuoi parlare?</span><select id="r-motivo"><option>Dolore o farmaci</option><option>Medicazione o ferita</option><option>Esercizi e attività</option><option>Appuntamenti</option><option>Altro</option></select></label>
+<label class="fld"><span>Fascia oraria preferita</span><select id="r-fascia"><option>Mattina</option><option>Pomeriggio</option></select></label>
+<button class="big" id="b-richiamo">Invia la richiesta</button>
+<button class="big sec" data-go="home">Annulla</button>
+</div>
+</div>
+
+<div class="side">
+<div class="card">
+<h3 style="margin-top:0">Come funziona la prima fase</h3>
+<ol>
+<li><b>Diario dei sintomi:</b> ogni giorno nelle prime due settimane, poi due volte a settimana fino al giorno 30 e una volta a settimana fino al 90. È una proposta da validare.</li>
+<li><b>Ferita:</b> il paziente non la valuta. Finché ci sono i punti chiede solo se la medicazione è bagnata, sporca o staccata; dopo la rimozione, con l'aiuto di un familiare, se ci sono arrossamento o secrezione.</li>
+<li><b>Red flag:</b> elenco fisso, uguale al foglio di dimissione. Se il paziente risponde sì, l'app mostra sempre lo stesso messaggio: chiamare. Non calcola punteggi né priorità.</li>
+<li><b>Foto della ferita:</b> le scatta l'infermiere in ambulatorio, con dispositivi aziendali, e restano nella documentazione clinica.</li>
+<li><b>Decisione:</b> l'infermiere legge i diari e richiama; se serve chiede una teleconsulenza al chirurgo, che decide.</li>
+</ol>
+<p class="note">Prova a rispondere «Sì» alla febbre o a una domanda sulle gambe: vedrai il messaggio fisso e il diario comparire nella dashboard.</p>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="m-op" class="mode">
+<div class="op" id="op">
+<nav class="side-nav" aria-label="Sezioni della dashboard">
+<button class="nav-i" data-t="v-oggi" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><span class="lab">Oggi</span><span class="badge" id="nav-badge"></span></button>
+<button class="nav-i" data-t="v-amb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="lab">Ambulatorio</span></button>
+<button class="nav-i" data-t="v-tc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="lab"><span class="l-long">Teleconsulenze</span><span class="l-short">Consulti</span></span><span class="badge" id="tc-badge"></span></button>
+<button class="nav-i" data-t="v-pazienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg><span class="lab">Pazienti</span></button>
+<button class="nav-i" data-t="v-ind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lab">Indicatori</span></button>
+<button class="nav-i" data-t="v-fase2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="lab"><span class="l-long">Fase 2: pilota AI</span><span class="l-short">Fase 2</span></span></button>
+<div class="collapse"><button class="nav-i" id="b-collapse" aria-expanded="true" aria-label="Comprimi la barra laterale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="lab">Comprimi</span></button></div>
+</nav>
+
+<main>
+<div class="toolbar">
+<div class="filt">Ruolo <div class="seg sm" role="group" aria-label="Ruolo"><button data-ruolo="Infermiere" aria-pressed="true">Infermiere</button><button data-ruolo="Chirurgo" aria-pressed="false">Chirurgo</button></div></div>
+</div>
+
+<section id="v-oggi" class="v on" aria-labelledby="h-oggi">
+<h2 id="h-oggi">Da fare oggi</h2>
+<p class="note">Diari in ordine di arrivo: la dashboard mostra le risposte ma non le classifica. Le risposte «sì» all'elenco fisso delle red flag sono evidenziate; la valutazione è dell'infermiere.</p>
+<div class="grid" id="kpi-oggi"></div>
+<h3>Diari da leggere</h3>
+<div class="alist" id="diari" aria-live="polite"></div>
+<h3 style="margin-top:var(--sp-5)">Richieste di richiamo</h3>
+<div class="alist" id="richiami" aria-live="polite"></div>
+</section>
+
+<section id="v-amb" class="v" aria-labelledby="h-amb">
+<h2 id="h-amb">Controlli in ambulatorio di oggi</h2>
+<p class="note">Cambio della medicazione e rimozione dei punti. Le foto della ferita le scatta l'infermiere con un dispositivo aziendale e restano nella documentazione clinica; il referto va nel Fascicolo Sanitario Elettronico entro 5 giorni.</p>
+<div class="alist" id="amb-list"></div>
+</section>
+
+<section id="v-tc" class="v" aria-labelledby="h-tc">
+<h2 id="h-tc">Teleconsulenze per il chirurgo</h2>
+<p class="note">Richieste dall'infermiere dopo un diario o un controllo. La decisione diagnostica e terapeutica è del chirurgo.</p>
+<div class="alist" id="tc-list"></div>
+</section>
+
+<section id="v-pazienti" class="v" aria-labelledby="h-paz">
+<h2 id="h-paz">Pazienti nel percorso</h2>
+<p class="note">Seleziona una riga per aprire la scheda. Giorno = giorni dall'intervento.</p>
+<div class="card tablewrap"><table id="t-paz"><colgroup><col style="width:52%"><col style="width:16%"><col style="width:32%"></colgroup><thead><tr><th>Paziente e intervento</th><th class="n">Giorno</th><th>Diario</th></tr></thead><tbody></tbody></table></div>
+<div id="scheda"></div>
+</section>
+
+<section id="v-ind" class="v" aria-labelledby="h-ind">
+<h2 id="h-ind">Indicatori del servizio</h2>
+<p class="note">Dati fittizi. Nel servizio reale i valori-obiettivo si fissano dopo aver misurato la situazione di partenza.</p>
+<div class="grid" id="kpi-ind"></div>
+<div class="card"><h3 style="margin-top:0">Adesione al diario per settimana dall'intervento</h3><p class="note">Percentuale di diari ricevuti sul totale previsto. Nello studio TWIST un paziente su tre non ha usato l'app: per questo il diario affianca i controlli e non li sostituisce.</p><div id="ch-ader"></div></div>
+</section>
+
+<section id="v-fase2" class="v" aria-labelledby="h-f2">
+<h2 id="h-f2">Fase 2: proposta di un pilota con AI</h2>
+<div class="card">
+<p><b>Non attiva in questo prototipo.</b> Nessun modello di AI per la ferita chirurgica è stato sviluppato o validato su pazienti ortopedici o vertebrali. La proposta è un pilota con un fabbricante certificato, per tappe:</p>
+<ol class="steps-l">
+<li>Le foto standardizzate scattate dagli infermieri e i diari della prima fase, raccolti con consenso e parere del comitato etico, servono a sviluppare e validare il modello in modo retrospettivo, senza uso clinico (risultati secondo TRIPOD+AI).</li>
+<li>Validazione prospettica, preferibilmente in più centri.</li>
+<li>Solo con la marcatura CE adeguata, almeno in classe IIa, il modulo entra nella pratica: ordina la coda di revisione, non decide.</li>
+</ol>
+<p class="note">Con un modulo di AI o un triage automatico l'app diventa un dispositivo medico (MDR, regola 11) e un sistema ad alto rischio per l'AI Act. L'ospedale, come deployer, deve garantire uso conforme alle istruzioni, sorveglianza umana con personale formato, registri e segnalazioni (art. 26).</p>
+</div>
+<h3>Checklist per valutare la proposta del fabbricante</h3>
+<p class="note">Tabella 5 della tesina. Spunta le voci per cui hai ricevuto la documentazione; restano salvate su questo dispositivo.</p>
+<div id="checklist"></div>
+</section>
+</main>
+</div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+// ===================== utilità =====================
+function el(tag, cls, text){const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e;}
+function kpi(parent, lab, val, sub){const c=el('div','card'); c.append(el('div','k-lab',lab), el('div','k-val num',String(val))); if(sub) c.append(el('div','k-sub',sub)); parent.append(c);}
+function toast(t){const e=document.getElementById('toast'); e.textContent=t; e.style.display='block'; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display='none',2600);}
+const OGGI=new Date(); OGGI.setHours(12,0,0,0);
+function dataDaG(g){const d=new Date(OGGI); d.setDate(d.getDate()-g); return d;}
+function fmt(d,opt){return d.toLocaleDateString('it-IT',opt||{weekday:'short',day:'numeric',month:'short'});}
+function giornoFra(gOggi,gCtrl){const d=new Date(OGGI); d.setDate(d.getDate()+(gCtrl-gOggi)); if(gCtrl>gOggi){ while(d.getDay()===0||d.getDay()===6) d.setDate(d.getDate()+1); } return d;}
+function ora(){return new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});}
+function previsto(g){ if(g<1) return false; if(g<=14) return true; if(g<=30) return g%3===0; return g<=90 && g%7===0; }
+
+// ===================== domande del diario (elenco fisso) =====================
+const Q_COMUNI=[
+ {k:'febbre',t:'Febbre sopra i 38 °C?',lv:'amb',lab:'Febbre'},
+ {k:'dolpeg',t:'Il dolore alla schiena è aumentato invece di diminuire?',lv:'amb',lab:'Dolore in aumento'},
+ {k:'polp',t:'Un polpaccio è gonfio, caldo o dolente?',lv:'amb',lab:'Polpaccio gonfio o dolente'},
+ {k:'deficit',t:'Debolezza nuova o che peggiora a una gamba o a un piede?',lv:'112',lab:'Debolezza nuova alle gambe'},
+ {k:'sfint',t:'Difficoltà nuove a urinare o a trattenere urine o feci?',lv:'112',lab:'Disturbi di urine o feci'},
+ {k:'resp',t:'Dolore al petto o fiato corto improvviso?',lv:'112',lab:'Dolore al petto o fiato corto'}];
+const Q_COPERTA={k:'medic',t:'La medicazione è bagnata, sporca o si è staccata? Se non riesci a vederla, chiedi a un familiare.',lv:'amb',lab:'Medicazione bagnata, sporca o staccata'};
+const Q_SCOPERTA={k:'ferita',t:'Un familiare vede arrossamento, gonfiore o liquido che esce dalla ferita?',lv:'amb',lab:'Arrossamento o secrezione riferiti'};
+function domande(ferita){ const q=[...Q_COMUNI]; q.splice(1,0, ferita==='coperta'?Q_COPERTA:Q_SCOPERTA); return q; }
+const LAB={}; [...Q_COMUNI,Q_COPERTA,Q_SCOPERTA].forEach(q=>LAB[q.k]=q);
+
+// ===================== dati fittizi =====================
+const NOMI=[['Anna','R.',64,'Artrodesi L4-L5'],['Giuseppe','M.',71,'Artrodesi L5-S1'],['Lucia','B.',58,'Artrodesi L4-S1'],['Marco','T.',49,'Artrodesi L4-L5'],['Rosa','F.',76,'Artrodesi L3-L5'],['Paolo','G.',67,'Artrodesi L5-S1'],['Elena','C.',55,'Artrodesi L4-L5'],['Franco','D.',73,'Artrodesi L3-L4'],['Silvia','P.',61,'Artrodesi L4-S1'],['Bruno','V.',69,'Artrodesi L4-L5'],['Carla','N.',52,'Artrodesi L5-S1'],['Mario','L.',78,'Artrodesi L3-L5']];
+const GIORNI=[6,3,13,7,10,21,15,35,48,62,85,14];
+function rnd(seed){let s=seed; return ()=>{s=(s*9301+49297)%233280; return s/233280;};}
+function seed(){
+  const R=rnd(7); const pts=[];
+  NOMI.forEach((n,i)=>{
+    const g=GIORNI[i], id='P'+String(i+1).padStart(2,'0');
+    const ctrls=[{g:4,tipo:'Cambio della medicazione'},{g:8,tipo:'Cambio della medicazione'},{g:14,tipo:'Rimozione dei punti'},{g:40,tipo:'Visita del chirurgo'},{g:90,tipo:'Visita del chirurgo con radiografia'}];
+    // un paziente al giorno del controllo oggi
+    if([1,3,11].includes(i)) { const c=ctrls.find(c=>c.g>=g); if(c) c.g=g; }
+    ctrls.forEach(c=>{ if(c.g<g){ c.fatto=true; if(c.g<=14){ c.foto=true; c.valut='Ferita regolare'; c.da='Infermiere'; } } });
+    const diario=[]; let base=5+R()*2;
+    for(let d=1; d<=g; d++){ if(!previsto(d)) continue; if(R()<(d<=7?0.08:d<=30?0.2:0.3)) continue;
+      const s=Math.max(0,Math.round(base-d*0.12+ (R()-0.5)*1.4)); const gam=Math.max(0,Math.round(s*0.5+(R()-0.5)));
+      diario.push({g:d,s,gam,flags:[],letto:true,ora:'0'+(8+Math.floor(R()*2))+':'+String(10+Math.floor(R()*40))}); }
+    if(id==='P01') { for(let k=diario.length-1;k>=0;k--) if(diario[k].g===g) diario.splice(k,1); }
+    const ferita = g>=14 ? 'scoperta':'coperta';
+    pts.push({id,nome:n[0]+' '+n[1],eta:n[2],int:n[3],g,ferita,ctrls,diario,log:[],fse:[]});
+  });
+  // diari di oggi da leggere (in ordine di arrivo)
+  const oggiD=[['P03',{s:6,gam:2,flags:['febbre'],nota:'Stamattina 38,4'},'07:52'],['P05',{s:4,gam:3,flags:[],nota:''},'08:05'],['P07',{s:3,gam:1,flags:['ferita'],nota:'Mia figlia vede la ferita un po\' rossa in basso'},'08:20'],['P04',{s:5,gam:2,flags:['medic'],nota:'Ho fatto la doccia e il cerotto si è bagnato'},'08:41'],['P12',{s:2,gam:1,flags:[],nota:''},'09:02']];
+  oggiD.forEach(([id,d,o])=>{ const p=pts.find(x=>x.id===id); p.diario=p.diario.filter(x=>x.g!==p.g); p.diario.push({g:p.g,...d,letto:false,ora:o,aiuto:id==='P05'}); });
+  pts.forEach(p=>p.diario.sort((a,b)=>a.g-b.g));
+  const richiami=[{id:'R1',paz:'P06',motivo:'Esercizi e attività',fascia:'Mattina',stato:'aperto',ora:'ieri 17:40'},{id:'R2',paz:'P09',motivo:'Dolore o farmaci',fascia:'Pomeriggio',stato:'aperto',ora:'08:15'}];
+  const tc=[{id:'T1',paz:'P08',motivo:'Dolore lombare in aumento dal giorno 30, senza febbre',da:'Diario',stato:'aperta',foto:false,ora:'ieri 15:20'}];
+  return {pts,richiami,tc,chk:{},demoDone:false,chiamate:3,anticipati:1};
+}
+let S;
+const KEY='artrodesi-proto-v2';
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} }
+function load(){ try{const t=localStorage.getItem(KEY); if(t){S=JSON.parse(t); return;} }catch(e){} S=seed(); }
+load();
+const P=id=>S.pts.find(p=>p.id===id);
+function addLog(id,txt){ const p=P(id); p.log.unshift({t:ora(),txt}); }
+
+// ===================== tema =====================
+function setTheme(t){ if(t==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',t);
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===t)); try{localStorage.setItem(KEY+'-tema',t);}catch(e){} }
+document.querySelectorAll('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.themeSet)));
+try{ const t=localStorage.getItem(KEY+'-tema'); if(t) setTheme(t); }catch(e){}
+
+// ===================== modalità =====================
+function setMode(m){ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m)); document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('on',x.id===m)); if(m==='m-op') render(); window.scrollTo({top:0}); }
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.getElementById('oggi').textContent=fmt(OGGI,{day:'numeric',month:'long',year:'numeric'});
+
+// ===================== APP PAZIENTE =====================
+const DEMO='P01'; let FERITA='coperta'; let ans={};
+function dp(){ return P(DEMO); }
+function demoG(){ return FERITA==='coperta' ? 6 : 16; }
+function showScr(id){ document.querySelectorAll('.phone .scr').forEach(s=>s.classList.toggle('on',s.id===id)); document.querySelector('.phone').scrollIntoView({block:'nearest'}); }
+function initApp(){
+  const p=dp(); p.g=demoG(); p.ferita=FERITA;
+  const h=new Date().getHours(); document.getElementById('h-saluto').textContent=(h<13?'Buongiorno ':h<18?'Buon pomeriggio ':'Buonasera ')+'Anna';
+  document.getElementById('ph-day').textContent='Giorno '+p.g+' dall\'intervento';
+  document.getElementById('h-int').textContent = FERITA==='coperta'
+    ? 'Sei a casa da qualche giorno. La medicazione resta fino alla rimozione dei punti: la cambia l\'infermiere ai controlli.'
+    : 'I punti sono stati rimossi e la ferita è scoperta. Nel diario un familiare ti aiuta a guardarla.';
+  document.getElementById('t-diario-sub').textContent = FERITA==='coperta' ? 'Dolore, febbre, medicazione · 2 minuti' : 'Dolore, febbre, ferita · 2 minuti';
+  const fatto=p.diario.some(d=>d.g===p.g);
+  const pill=document.getElementById('t-diario'); pill.textContent=fatto?'Inviato':'Da fare'; pill.className='pill '+(fatto?'okp':'info');
+  document.getElementById('b-diario').textContent = fatto ? 'Compila di nuovo (demo)' : 'Compila il diario';
+  const nx=p.ctrls.find(c=>c.g>=p.g && !c.fatto);
+  document.getElementById('h-ctrl').textContent = nx ? fmt(giornoFra(p.g,nx.g),{weekday:'long',day:'numeric',month:'long'})+', 9:30 · '+nx.tipo.toLowerCase() : 'Nessun controllo in programma';
+  // domande
+  const box=document.getElementById('q-box'); box.replaceChildren(); ans={};
+  domande(FERITA).forEach(q=>{ const d=el('div','q'); d.dataset.q=q.k; d.append(el('p',null,q.t)); const yn=el('div','yn');
+    ['No','Sì'].forEach((t,i)=>{ const b=el('button',null,t); b.type='button'; b.setAttribute('aria-pressed','false'); b.addEventListener('click',()=>{ ans[q.k]=!!i; yn.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); }); yn.append(b); });
+    d.append(yn); box.append(d); });
+  // red flag
+  const r1=document.getElementById('rf-112'), r2=document.getElementById('rf-amb'); r1.replaceChildren(); r2.replaceChildren();
+  [...Q_COMUNI,Q_COPERTA,Q_SCOPERTA].forEach(q=>{ if(q===(FERITA==='coperta'?Q_SCOPERTA:Q_COPERTA)) return; (q.lv==='112'?r1:r2).append(el('li',null,q.lab)); });
+  r2.append(el('li',null,'Dolore che i farmaci prescritti non controllano'));
+  // controlli
+  const cl=document.getElementById('ctrl-list'); cl.replaceChildren();
+  p.ctrls.forEach(c=>{ const t=el('div','task'); const a=el('div'); a.append(el('b',null,c.tipo), el('span',null, fmt(giornoFra(p.g,c.g),{weekday:'long',day:'numeric',month:'long'})+' · giorno '+c.g));
+    t.append(a, el('span','pill '+(c.fatto||c.g<p.g?'okp':c.g===p.g?'media':'info'), c.fatto||c.g<p.g?'Fatto':c.g===p.g?'Oggi':'In programma')); cl.append(t); });
+}
+document.querySelectorAll('[data-ferita]').forEach(b=>b.addEventListener('click',()=>{ FERITA=b.dataset.ferita; document.querySelectorAll('[data-ferita]').forEach(x=>x.setAttribute('aria-pressed',x===b)); initApp(); showScr('s-home'); save(); }));
+document.querySelector('.phone').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(!b) return; const t=b.dataset.go; showScr(t==='home'?'s-home':t); });
+['s','g'].forEach(k=>{ const i=document.getElementById('nrs-'+k); i.addEventListener('input',()=>document.getElementById('o-'+k).textContent=i.value); });
+document.getElementById('b-domande-ok').addEventListener('click',()=>{ const q=domande(FERITA); const manca=q.filter(x=>!(x.k in ans)); if(manca.length){ toast('Rispondi a tutte le domande ('+manca.length+' mancanti)'); return; } showScr('s-nota'); });
+document.getElementById('b-invia').addEventListener('click',()=>{
+  const p=dp(); const flags=Object.keys(ans).filter(k=>ans[k]);
+  p.diario=p.diario.filter(d=>d.g!==p.g);
+  p.diario.push({g:p.g,s:+document.getElementById('nrs-s').value,gam:+document.getElementById('nrs-g').value,flags,nota:document.getElementById('d-nota').value.trim(),aiuto:document.getElementById('d-aiuto').checked,letto:false,ora:ora(),nuovo:true});
+  addLog(p.id,'Diario del giorno '+p.g+' inviato dall\'app'+(flags.length?': segnalato '+flags.map(f=>LAB[f].lab.toLowerCase()).join(', '):''));
+  save(); initApp();
+  const f112=flags.filter(f=>LAB[f].lv==='112'), famb=flags.filter(f=>LAB[f].lv==='amb');
+  if(f112.length){ document.getElementById('al-tit').textContent='Chiama subito il 112';
+    document.getElementById('al-txt').textContent='Hai segnalato: '+f112.map(f=>LAB[f].lab.toLowerCase()).join(', ')+'.';
+    document.getElementById('al-box').innerHTML='<b>Chiama il 112 adesso.</b> Non aspettare che l\'ambulatorio legga il diario.'; showScr('s-allarme'); }
+  else if(famb.length){ document.getElementById('al-tit').textContent='Chiama oggi l\'ambulatorio';
+    document.getElementById('al-txt').textContent='Hai segnalato: '+famb.map(f=>LAB[f].lab.toLowerCase()).join(', ')+'.';
+    document.getElementById('al-box').innerHTML='<b>Chiama l\'800 000 000</b> (numero fittizio), dal lunedì al venerdì 8-18. Fuori orario: guardia medica o pronto soccorso.'; showScr('s-allarme'); }
+  else showScr('s-fatto');
+});
+document.getElementById('b-richiamo').addEventListener('click',()=>{ S.richiami.push({id:'R'+Date.now(),paz:DEMO,motivo:document.getElementById('r-motivo').value,fascia:document.getElementById('r-fascia').value,stato:'aperto',ora:ora(),nuovo:true}); addLog(DEMO,'Richiesta di richiamo dall\'app: '+document.getElementById('r-motivo').value.toLowerCase()); save(); toast('Richiesta inviata: ti richiamiamo in orario d\'ambulatorio'); showScr('s-home'); });
+document.querySelectorAll('[data-showop]').forEach(b=>b.addEventListener('click',()=>{ setMode('m-op'); openTab('v-oggi'); }));
+
+// ===================== DASHBOARD =====================
+let RUOLO='Infermiere', SCHEDA=null;
+document.querySelectorAll('[data-ruolo]').forEach(b=>b.addEventListener('click',()=>{ RUOLO=b.dataset.ruolo; document.querySelectorAll('[data-ruolo]').forEach(x=>x.setAttribute('aria-pressed',x===b)); render(); }));
+function openTab(t){ document.querySelectorAll('.nav-i[data-t]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.t===t)); document.querySelectorAll('.nav-i[data-t]').forEach(b=>{ if(b.dataset.t===t) b.setAttribute('aria-current','page'); }); document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id===t)); render(); }
+document.querySelectorAll('.nav-i[data-t]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.t)));
+document.getElementById('b-collapse').addEventListener('click',()=>{ const o=document.getElementById('op'); const c=o.classList.toggle('collapsed'); document.getElementById('b-collapse').setAttribute('aria-expanded',!c); });
+function btn(txt,pri,fn){ const b=el('button','btn'+(pri?' pri':''),txt); b.type='button'; b.addEventListener('click',fn); return b; }
+function soloInf(acts){ if(RUOLO!=='Infermiere'){ acts.replaceChildren(el('span','m','Azione dell\'infermiere.')); } }
+function flagPills(d){ const w=el('div','m'); if(!d.flags.length){ w.textContent='Nessun segnale d\'allarme segnalato'; return w; }
+  d.flags.forEach(f=>{ const q=LAB[f]; w.append(el('span','pill '+(q.lv==='112'?'alta':'media'),q.lab)); }); return w; }
+
+function chiudiDiario(p,d,esito){ d.letto=true; d.nuovo=false; d.esito=esito; addLog(p.id,'Diario del giorno '+d.g+' letto dall\'infermiere: '+esito); save(); render(); }
+function esitoBox(acts,p,d){ acts.replaceChildren(); const sel=el('select','note-in'); ['Rassicurato al telefono','Controllo anticipato in ambulatorio','Inviato in pronto soccorso','Non risponde: riprovo più tardi'].forEach(t=>sel.append(el('option',null,t)));
+  acts.append(sel, btn('Registra la chiamata',true,()=>{ S.chiamate++; if(sel.value.startsWith('Controllo')) S.anticipati++; if(sel.value.startsWith('Non risponde')){ addLog(p.id,'Chiamata dopo il diario del giorno '+d.g+': non risponde'); save(); toast('Chiamata registrata, il diario resta da chiudere'); render(); return;} chiudiDiario(p,d,'chiamato, '+sel.value.toLowerCase()); toast('Chiamata registrata'); })); }
+function tcBox(acts,p,origine,foto,after){ acts.replaceChildren(); const inp=el('input','note-in'); inp.placeholder='Motivo della richiesta al chirurgo'; acts.append(inp, btn('Invia al chirurgo',true,()=>{ const m=inp.value.trim()||'Valutazione richiesta dall\'infermiere'; S.tc.push({id:'T'+Date.now(),paz:p.id,motivo:m,da:origine,stato:'aperta',foto:!!foto,ora:ora(),nuovo:true}); addLog(p.id,'Teleconsulenza chiesta al chirurgo: '+m); if(after) after(); save(); toast('Teleconsulenza inviata al chirurgo'); render(); })); }
+
+function render(){
+  // --- Oggi
+  const nuovi=[]; S.pts.forEach(p=>p.diario.forEach(d=>{ if(!d.letto) nuovi.push([p,d]); }));
+  nuovi.sort((a,b)=>(a[1].nuovo?1:0)-(b[1].nuovo?1:0) || a[1].ora.localeCompare(b[1].ora));
+  const ric=S.richiami.filter(r=>r.stato==='aperto'), tca=S.tc.filter(t=>t.stato==='aperta');
+  const ambOggi=S.pts.filter(p=>p.ctrls.some(c=>c.g===p.g && !c.fatto));
+  const k=document.getElementById('kpi-oggi'); k.replaceChildren();
+  kpi(k,'Diari da leggere',nuovi.length, nuovi.filter(x=>x[1].flags.length).length+' con almeno una red flag');
+  kpi(k,'Richieste di richiamo',ric.length);
+  kpi(k,'Controlli in ambulatorio',ambOggi.length,'oggi');
+  kpi(k,'Teleconsulenze aperte',tca.length);
+  const nb=document.getElementById('nav-badge'); nb.textContent=(nuovi.length+ric.length)||''; nb.hidden=!(nuovi.length+ric.length);
+  const tb=document.getElementById('tc-badge'); tb.textContent=tca.length||''; tb.hidden=!tca.length;
+  const dl=document.getElementById('diari'); dl.replaceChildren();
+  if(!nuovi.length) dl.append(el('div','empty','Nessun diario da leggere.'));
+  nuovi.forEach(([p,d])=>{ const red=d.flags.some(f=>LAB[f].lv==='112'), amb=d.flags.length>0;
+    const c=el('div','al'+(red?' alta':amb?'':' ok')+(d.nuovo?' nuovo':'')); if(!amb) c.style.borderLeftColor='var(--line-strong)';
+    const t=el('div','t'); t.append(document.createTextNode(p.nome+' · giorno '+p.g)); if(d.nuovo) t.append(el('span','pill info','Nuovo dall\'app'));
+    const m=el('div','m',p.int+' · dolore schiena '+d.s+', gambe '+d.gam+(d.aiuto?' · compilato con un familiare':''));
+    const h=el('div','h'); h.append(el('b',null,d.ora),'arrivato');
+    c.append(t,h,m, flagPills(d)); if(d.nota) c.append(el('div','m','Nota: «'+d.nota+'»'));
+    if(amb) c.append(el('div','m','Al paziente l\'app ha mostrato il messaggio fisso: '+(red?'chiamare il 112.':'chiamare l\'ambulatorio.')));
+    const a=el('div','acts');
+    a.append(btn('Letto, nessuna azione',false,()=>{ chiudiDiario(p,d,'nessuna azione'); toast('Diario chiuso'); }), btn('Chiamo il paziente',!!amb,()=>esitoBox(a,p,d)), btn('Teleconsulenza al chirurgo',false,()=>tcBox(a,p,'Diario del giorno '+d.g,false,()=>{d.letto=true;d.nuovo=false;d.esito='teleconsulenza chiesta';})), btn('Apri la scheda',false,()=>{ SCHEDA=p.id; openTab('v-pazienti'); document.getElementById('scheda').scrollIntoView({behavior:'smooth'}); }));
+    soloInf(a); c.append(a); dl.append(c); });
+  const rl=document.getElementById('richiami'); rl.replaceChildren();
+  if(!ric.length) rl.append(el('div','empty','Nessuna richiesta aperta.'));
+  ric.forEach(r=>{ const p=P(r.paz); const c=el('div','al'+(r.nuovo?' nuovo':'')); c.style.borderLeftColor='var(--primary)';
+    const t=el('div','t',p.nome+' · '+r.motivo); if(r.nuovo) t.append(el('span','pill info','Nuova dall\'app'));
+    const h=el('div','h'); h.append(el('b',null,r.ora),'richiesta'); c.append(t,h,el('div','m','Preferisce essere chiamato: '+r.fascia.toLowerCase()));
+    const a=el('div','acts'); a.append(btn('Richiamato',true,()=>{ r.stato='chiuso'; S.chiamate++; addLog(p.id,'Richiamato dall\'infermiere: '+r.motivo.toLowerCase()); save(); toast('Richiesta chiusa'); render(); })); soloInf(a); c.append(a); rl.append(c); });
+
+  // --- Ambulatorio
+  const al=document.getElementById('amb-list'); al.replaceChildren();
+  if(!ambOggi.length) al.append(el('div','empty','Nessun controllo da registrare oggi.'));
+  ambOggi.forEach(p=>{ const cc=p.ctrls.find(c=>c.g===p.g && !c.fatto); const c=el('div','al foto');
+    const t=el('div','t',p.nome+' · '+cc.tipo); const m=el('div','m',p.int+' · giorno '+p.g+' · ore 9:30');
+    const th=el('div','thumb',cc._foto?'Foto (simulata)':'Nessuna foto'); if(!cc._foto){ th.style.background='var(--surface-2)'; th.style.color='var(--muted)'; }
+    c.append(t,th,m);
+    const a=el('div','acts');
+    if(cc.tipo.startsWith('Visita')){ a.append(btn('Visita registrata',true,()=>{ cc.fatto=true; addLog(p.id,cc.tipo+' registrata'); p.fse.push({doc:'Referto: '+cc.tipo.toLowerCase(),stato:'da inviare',g:p.g}); save(); render(); })); }
+    else {
+      if(!cc._foto) a.append(btn('Scatta la foto (dispositivo aziendale)',true,()=>{ cc._foto=true; save(); render(); }));
+      else {
+        const rim=el('label','chk'); const cb=el('input'); cb.type='checkbox'; cb.checked=cc.tipo.startsWith('Rimozione'); rim.append(cb,document.createTextNode('Punti rimossi, ferita lasciata scoperta'));
+        const nota=el('input','note-in'); nota.placeholder='Descrizione della ferita (facoltativa)';
+        a.append(nota, rim, btn('Ferita regolare',true,()=>reg('Ferita regolare')), btn('Da rivedere dal chirurgo',false,()=>reg('Da rivedere dal chirurgo')));
+        function reg(v){ cc.fatto=true; cc.foto=true; cc.valut=v; cc.da='Infermiere'; cc.nota=nota.value.trim(); if(cb.checked) p.ferita='scoperta';
+          addLog(p.id,cc.tipo+': foto scattata, valutazione infermieristica «'+v.toLowerCase()+'»'+(cb.checked?', punti rimossi':''));
+          p.fse.push({doc:'Referto: '+cc.tipo.toLowerCase(),stato:'da inviare',g:p.g});
+          if(v.startsWith('Da rivedere')) S.tc.push({id:'T'+Date.now(),paz:p.id,motivo:'Ferita da rivedere dopo '+cc.tipo.toLowerCase()+(cc.nota?': '+cc.nota:''),da:'Controllo ambulatoriale',stato:'aperta',foto:true,ora:ora(),nuovo:true});
+          save(); toast(v.startsWith('Da rivedere')?'Controllo registrato, teleconsulenza inviata al chirurgo':'Controllo registrato'); render(); }
+      }
+    }
+    soloInf(a); c.append(a); al.append(c); });
+
+  // --- Teleconsulenze
+  const tl=document.getElementById('tc-list'); tl.replaceChildren();
+  const tcs=[...S.tc].sort((a,b)=>(a.stato==='aperta'?0:1)-(b.stato==='aperta'?0:1));
+  if(!tcs.length) tl.append(el('div','empty','Nessuna teleconsulenza.'));
+  tcs.forEach(x=>{ const p=P(x.paz); const c=el('div','al'+(x.stato==='aperta'?'':' ready')+(x.nuovo&&x.stato==='aperta'?' nuovo':'')); if(x.stato==='aperta') c.style.borderLeftColor='var(--primary)';
+    const t=el('div','t',p.nome+' · giorno '+p.g); t.append(el('span','pill '+(x.stato==='aperta'?'info':'okp'),x.stato==='aperta'?'In attesa del chirurgo':'Chiusa'));
+    c.append(t); if(x.foto) c.append(el('div','thumb','Foto (simulata)'));
+    c.append(el('div','m',x.motivo), el('div','m','Da: '+x.da.toLowerCase()+' · '+x.ora));
+    if(x.esito) c.append(el('div','m','Decisione del chirurgo: '+x.esito));
+    const a=el('div','acts');
+    if(x.stato==='aperta'){ if(RUOLO==='Chirurgo'){ ['Prosegue il percorso','Anticipare il controllo in ambulatorio','Visita in presenza oggi'].forEach((e,i)=>a.append(btn(e,i===0,()=>{ x.stato='chiusa'; x.esito=e; if(i===1) S.anticipati++; addLog(p.id,'Teleconsulenza: il chirurgo decide «'+e.toLowerCase()+'»'); p.fse.push({doc:'Referto di teleconsulenza',stato:'da inviare',g:p.g}); save(); toast('Decisione registrata'); render(); }))); }
+      else a.append(el('span','m','Passa al ruolo Chirurgo per decidere.')); }
+    c.append(a); tl.append(c); });
+
+  // --- Pazienti
+  const tbody=document.querySelector('#t-paz tbody'); tbody.replaceChildren();
+  [...S.pts].sort((a,b)=>a.g-b.g).forEach(p=>{ const tr=el('tr','click'); tr.tabIndex=0;
+    const td1=el('td'); td1.append(document.createTextNode(p.nome+' · '+p.eta+' anni'), el('div','cell-sub',p.int+' · ferita '+p.ferita));
+    const d=p.diario.find(x=>x.g===p.g); const pr=previsto(p.g);
+    const td3=el('td'); td3.append(el('span','pill '+(d?(d.flags.length?'media':'okp'):pr?'alta':'info'), d?(d.flags.length?'Con segnali':'Ricevuto'):pr?'Non arrivato':'Non previsto'));
+    td3.firstChild.style.marginLeft='0';
+    tr.append(td1, el('td','n num',String(p.g)), td3);
+    const go=()=>{ SCHEDA=p.id; renderScheda(); document.getElementById('scheda').scrollIntoView({behavior:'smooth'}); };
+    tr.addEventListener('click',go); tr.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); }); tbody.append(tr); });
+  renderScheda();
+
+  // --- Indicatori
+  const ki=document.getElementById('kpi-ind'); ki.replaceChildren();
+  let prev=0,ric7=0; S.pts.forEach(p=>{ for(let g=Math.max(1,p.g-6); g<=p.g; g++){ if(previsto(g)){ prev++; if(p.diario.some(d=>d.g===g)) ric7++; } } });
+  const conFlag=S.pts.reduce((n,p)=>n+p.diario.filter(d=>d.flags.length).length,0);
+  kpi(ki,'Pazienti nel percorso',S.pts.length,'dal giorno 1 al 90');
+  kpi(ki,'Adesione al diario',Math.round(100*ric7/prev)+'%','ultimi 7 giorni');
+  kpi(ki,'Diari con red flag',conFlag,'dall\'inizio');
+  kpi(ki,'Chiamate dell\'infermiere',S.chiamate);
+  kpi(ki,'Controlli anticipati',S.anticipati);
+  kpi(ki,'Accessi in PS non programmati',1,'dato fittizio');
+  renderAder();
+
+  // --- Fase 2
+  renderChecklist();
+}
+
+function renderScheda(){
+  const box=document.getElementById('scheda'); box.replaceChildren(); if(!SCHEDA) return; const p=P(SCHEDA);
+  const c=el('div','card'); c.style.marginTop='var(--sp-4)';
+  const hd=el('div','sechead'); const h=el('div'); h.append(el('h2',null,p.nome+' · '+p.eta+' anni'), el('p','note',p.int+' · intervento del '+fmt(dataDaG(p.g),{day:'numeric',month:'long'})+' · giorno '+p.g));
+  hd.append(h, btn('Chiudi',false,()=>{ SCHEDA=null; renderScheda(); })); c.append(hd);
+  const nx=p.ctrls.find(x=>!x.fatto && x.g>=p.g);
+  const kv=el('dl','kv'); [['Ferita',p.ferita==='coperta'?'coperta, punti in sede':'scoperta, punti rimossi'],['Prossimo controllo',nx?nx.tipo+', '+fmt(giornoFra(p.g,nx.g)):'nessuno'],['Diari ricevuti',p.diario.length+' su '+Array.from({length:p.g},(_,i)=>i+1).filter(previsto).length+' previsti']].forEach(([a,b])=>kv.append(el('dt',null,a),el('dd',null,b)));
+  c.append(kv);
+  c.append(el('h3',null,'Dolore alla schiena riferito nel diario')); c.style.paddingBottom='var(--sp-4)';
+  c.append(lineChart(p.diario.map(d=>[d.g,d.s]), p.g));
+  c.append(el('h3',null,'Ultimi diari'));
+  const ul=el('ul','tl'); p.diario.slice(-6).reverse().forEach(d=>{ const li=el('li'); li.append(el('time',null,'g. '+d.g)); const w=el('div'); w.append(document.createTextNode('Schiena '+d.s+', gambe '+d.gam+(d.esito?' · '+d.esito:d.letto?'':' · da leggere'))); if(d.flags.length) w.append(flagPills(d)); li.append(w); ul.append(li); }); c.append(ul);
+  c.append(el('h3',null,'Controlli in ambulatorio'));
+  const u2=el('ul','tl'); p.ctrls.forEach(x=>{ const li=el('li'); li.append(el('time',null,'g. '+x.g)); li.append(el('div',null,x.tipo+(x.fatto?(x.valut?' · foto dell\'infermiere: '+x.valut.toLowerCase():' · fatto'):x.g===p.g?' · oggi':' · in programma'))); u2.append(li); }); c.append(u2);
+  c.append(el('h3',null,'Fascicolo Sanitario Elettronico'));
+  if(!p.fse.length) c.append(el('p','note','Nessun documento in attesa. I referti di controlli e teleconsulenze vanno inviati entro 5 giorni.'));
+  p.fse.forEach(f=>{ const r=el('div','task'); const a=el('div'); a.append(el('b',null,f.doc), el('span',null,'giorno '+f.g+' · entro 5 giorni')); r.append(a);
+    if(f.stato==='inviato') r.append(el('span','pill okp','Inviato')); else { const b=btn('Invia al FSE',true,()=>{ f.stato='inviato'; addLog(p.id,f.doc+' inviato al Fascicolo'); save(); renderScheda(); }); if(RUOLO!=='Infermiere') b.disabled=true; r.append(b); } c.append(r); });
+  c.append(el('h3',null,'Cronologia'));
+  const u3=el('ul','tl'); if(!p.log.length) c.append(el('p','note','Nessuna azione registrata in questa demo.')); p.log.slice(0,10).forEach(l=>{ const li=el('li'); li.append(el('time',null,l.t), el('div',null,l.txt)); u3.append(li); }); c.append(u3);
+  box.append(c);
+}
+function lineChart(pts,gMax){
+  const W=380,H=170,pl=28,pr=10,pt=10,pb=26; const xm=Math.max(14,gMax); const X=g=>pl+(W-pl-pr)*(g-1)/Math.max(1,xm-1), Y=v=>pt+(H-pt-pb)*(1-v/10);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del dolore alla schiena" style="width:100%;height:auto;display:block">`;
+  [0,5,10].forEach(v=>{ s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" style="fill:var(--muted);font-size:11px">${v}</text>`; });
+  const tk=xm<=14?[1,7,14]:xm<=30?[1,7,14,30]:[1,14,30,60,90].filter(t=>t<=xm||t===90); tk.forEach(g=>{ if(g<=xm) s+=`<text x="${X(g)}" y="${H-8}" text-anchor="middle" style="fill:var(--muted);font-size:11px">g. ${g}</text>`; });
+  if(pts.length){ s+=`<polyline fill="none" style="stroke:var(--primary);stroke-width:2.5" points="${pts.map(([g,v])=>X(g)+','+Y(v)).join(' ')}"/>`; pts.forEach(([g,v])=>{ s+=`<circle cx="${X(g)}" cy="${Y(v)}" r="3" style="fill:var(--primary)"/>`; }); }
+  s+='</svg>'; const d=el('div'); d.style.maxWidth='520px'; d.innerHTML=s; return d;
+}
+function renderAder(){
+  const v=[96,91,84,78,74,70,66,63,61,58,57,55,54]; const W=600,H=180,pl=34,pb=26,pt=10; const bw=(W-pl-10)/v.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Adesione al diario per settimana" style="width:100%;height:auto;display:block">`;
+  [0,50,100].forEach(t=>{ const y=pt+(H-pt-pb)*(1-t/100); s+=`<line x1="${pl}" x2="${W-10}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" style="fill:var(--muted);font-size:11px">${t}%</text>`; });
+  v.forEach((x,i)=>{ const h=(H-pt-pb)*x/100; const xx=pl+i*bw+4; s+=`<rect x="${xx}" y="${H-pb-h}" width="${bw-8}" height="${h}" rx="3" style="fill:var(--primary)"/>`; if(i%2===0) s+=`<text x="${xx+(bw-8)/2}" y="${H-8}" text-anchor="middle" style="fill:var(--muted);font-size:11px">s${i+1}</text>`; });
+  s+='</svg>'; document.getElementById('ch-ader').innerHTML=s;
+}
+const CHK=[['Destinazione d\'uso','Che cosa dichiara di fare il modulo, per quali pazienti e in quale setting?','Destinazione d\'uso scritta, con esclusioni'],
+['Marcatura CE e AI Act','La classe è coerente con la funzione (almeno IIa)? Il fornitore è pronto per gli obblighi dell\'alto rischio dal 2 agosto 2028?','Certificato dell\'organismo notificato, piano di conformità all\'AI Act'],
+['Qualità del fabbricante','Ha un sistema qualità per dispositivi medici?','Certificazione ISO 13485'],
+['Prove e prestazioni','Su quali pazienti è stato validato, anche esternamente? Quanti falsi negativi sono attesi nella nostra popolazione?','Studi o rapporti secondo TRIPOD+AI, piano di validazione locale'],
+['Dati','Dove sono trattati? Sono usati per addestrare il modello?','Contratto, valutazione d\'impatto, nomina a responsabile del trattamento'],
+['Sorveglianza umana','Come presenta il risultato e come si registra il disaccordo dell\'operatore?','Istruzioni d\'uso, prova dell\'interfaccia'],
+['Formazione, versioni e vigilanza','Chi forma il personale? Come sono gestiti aggiornamenti, errori e incidenti?','Piano di formazione, gestione delle versioni, procedura di vigilanza'],
+['Paziente','Come viene informato dell\'uso dell\'AI?','Testo dell\'informativa (L. 132/2025)']];
+function renderChecklist(){ const b=document.getElementById('checklist'); b.replaceChildren(); const n=Object.values(S.chk).filter(Boolean).length;
+  b.append(el('p','note',n+' voci su 8 documentate'));
+  CHK.forEach((r,i)=>{ const c=el('label','card ckl'); const cb=el('input'); cb.type='checkbox'; cb.checked=!!S.chk[i]; cb.addEventListener('change',()=>{ S.chk[i]=cb.checked; save(); renderChecklist(); });
+    const w=el('div'); w.append(el('b',null,(i+1)+'. '+r[0]), el('span',null,r[1]), el('span','ask','Che cosa chiedere: '+r[2])); c.append(cb,w); b.append(c); }); }
+
+// azzera
+document.getElementById('b-azzera').addEventListener('click',()=>{ try{localStorage.removeItem(KEY);}catch(e){} S=seed(); SCHEDA=null; initApp(); showScr('s-home'); render(); toast('Demo azzerata'); });
+initApp(); render();
+
+</script>
+</body>
+</html>
